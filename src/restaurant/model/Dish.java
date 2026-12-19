@@ -1,17 +1,19 @@
 package restaurant.model;
 
 public enum Dish {
-    PIZZA(5000, EquipmentType.OVEN),
-    PASTA(3000, EquipmentType.STOVE),
-    SOUP(4000, EquipmentType.STOVE),
-    STEAK(6000, EquipmentType.GRILL),
-    BURGER(3500, EquipmentType.GRILL),
-    LASAGNA(4500, EquipmentType.OVEN);
+    PIZZA("Пицца", 5000, EquipmentType.OVEN),
+    PASTA("Паста", 3000, EquipmentType.STOVE),
+    SOUP("Суп", 4000, EquipmentType.STOVE),
+    STEAK("Стейк", 6000, EquipmentType.GRILL),
+    BURGER("Бургер", 3500, EquipmentType.GRILL),
+    LASAGNA("Лазанья", 4500, EquipmentType.OVEN);
 
+    private final String name;
     private final long cookingTimeMs;
     private final EquipmentType equipmentType;
 
-    Dish(long cookingTimeMs, EquipmentType equipmentType) {
+    Dish(String name, long cookingTimeMs, EquipmentType equipmentType) {
+        this.name = name;
         this.cookingTimeMs = cookingTimeMs;
         this.equipmentType = equipmentType;
     }
@@ -22,5 +24,10 @@ public enum Dish {
 
     public EquipmentType getEquipmentType() {
         return equipmentType;
+    }
+
+    @Override
+    public String toString() {
+        return name;
     }
 }

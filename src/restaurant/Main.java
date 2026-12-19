@@ -20,7 +20,8 @@ public class Main {
             RestaurantConfig config = args.length == 0 ? RestaurantConfig.defaults()
                     : ConsoleConfig.read(new Scanner(System.in));
             Restaurant restaurant = createRestaurant(config);
-            System.out.println("Ресторан открыт. " + config);
+            System.out.printf("Ресторан открыт. Официантов %d | Поваров %d | Очередь до %d | Приём %d мс%n",
+                    config.waiterCount(), config.chefCount(), config.queueCapacity(), config.simulationDurationMs());
             restaurant.run();
             ReportPrinter.print(restaurant.getStatistics().snapshot(), restaurant.openNanos(), restaurant.elapsedNanos());
         } catch (InterruptedException e) {
