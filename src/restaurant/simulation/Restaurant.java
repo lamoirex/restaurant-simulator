@@ -75,6 +75,7 @@ public final class Restaurant {
         if (!open.getAndSet(false)) return;
         openNanos = System.nanoTime() - startTime;
         waiters.forEach(Thread::interrupt);
+        System.out.println("Приём заказов завершён. Ожидаем завершения работы кухни.");
         boolean interrupted = joinAll(waiters);
 
         // Only the controller writes to the FIFO now. Never drop a signal on interruption.

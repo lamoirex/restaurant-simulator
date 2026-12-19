@@ -40,7 +40,7 @@ public class Chef implements Runnable {
                 long cookingTime = 0;
 
                 System.out.printf(
-                        "Chef #%d started order #%d%n",
+                        "Повар %d начал готовить заказ №%d%n",
                         id, order.id()
                 );
 
@@ -57,7 +57,7 @@ public class Chef implements Runnable {
                 );
 
                 System.out.printf(
-                        "Chef #%d completed order #%d%n",
+                        "Повар %d выполнил заказ №%d%n",
                         id, order.id()
                 );
             }
