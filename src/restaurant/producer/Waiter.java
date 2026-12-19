@@ -32,9 +32,11 @@ public class Waiter implements Runnable {
                 long delay = ThreadLocalRandom.current().nextLong(
                         config.minOrderIntervalMs(), config.maxOrderIntervalMs() + 1);
                 Thread.sleep(delay);
+                if (!isOpen.get()) break;
                 Order order = generator.generate(id);
                 queue.put(order);
                 statistics.recordAcceptedOrder(order.id());
+                System.out.printf("Официант %d принял заказ №%d %s%n", id, order.id(), order.dishes());
             }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
