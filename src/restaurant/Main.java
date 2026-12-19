@@ -19,23 +19,28 @@ public class Main {
         try {
             RestaurantConfig config = args.length == 0 ? RestaurantConfig.defaults()
                     : ConsoleConfig.read(new Scanner(System.in));
-            Restaurant restaurant = new Restaurant(config);
-            var statistics = restaurant.getStatistics();
-            var generator = new OrderGenerator();
-            var kitchen = new Kitchen(config);
-            for (int id = 1; id <= config.waiterCount(); id++) {
-                restaurant.addWaiter(new Waiter(id, restaurant.queue(), generator,
-                        restaurant.openFlag(), config, statistics));
-            }
-            for (int id = 1; id <= config.chefCount(); id++) {
-                restaurant.addChef(new Chef(id, restaurant.queue(), kitchen, statistics));
-            }
+            Restaurant restaurant = createRestaurant(config);
             System.out.println("Ресторан открыт. " + config);
             restaurant.run();
-            ReportPrinter.print(statistics.snapshot(), restaurant.openNanos(), restaurant.elapsedNanos());
+            ReportPrinter.print(restaurant.getStatistics().snapshot(), restaurant.openNanos(), restaurant.elapsedNanos());
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             System.err.println("Симуляция прервана.");
         }
+    }
+
+    static Restaurant createRestaurant(RestaurantConfig config) {
+        Restaurant restaurant = new Restaurant(config);
+        var statistics = restaurant.getStatistics();
+        var generator = new OrderGenerator();
+        var kitchen = new Kitchen(config);
+        for (int id = 1; id <= config.waiterCount(); id++) {
+            restaurant.addWaiter(new Waiter(id, restaurant.queue(), generator,
+                    restaurant.openFlag(), config, statistics));
+        }
+        for (int id = 1; id <= config.chefCount(); id++) {
+            restaurant.addChef(new Chef(id, restaurant.queue(), kitchen, statistics));
+        }
+        return restaurant;
     }
 }
