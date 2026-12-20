@@ -4,6 +4,7 @@ import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicBoolean;
 import restaurant.config.RestaurantConfig;
+import restaurant.simulation.EventLog;
 import restaurant.model.Order;
 import restaurant.statistics.StatisticsRecorder;
 
@@ -34,9 +35,13 @@ public class Waiter implements Runnable {
                 Thread.sleep(delay);
                 if (!isOpen.get()) break;
                 Order order = generator.generate(id);
-                queue.put(order);
-                statistics.recordAcceptedOrder(order.id());
-                System.out.printf("Официант %d принял заказ №%d %s%n", id, order.id(), order.dishes());
+                // Only this order is locked. Other waiters and chefs can still use the queue.
+                synchronized (order) {
+                    queue.put(order);
+                    statistics.recordAcceptedOrder(order.id());
+                    EventLog.log("Официант %d принял заказ №%d %s | Очередь %d/%d",
+                            id, order.id(), order.dishes(), queue.size(), config.queueCapacity());
+                }
             }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();

@@ -3,6 +3,7 @@ package restaurant;
 import java.util.Scanner;
 import restaurant.config.ConsoleConfig;
 import restaurant.config.RestaurantConfig;
+import restaurant.simulation.EventLog;
 import restaurant.consumer.Chef;
 import restaurant.consumer.Kitchen;
 import restaurant.producer.OrderGenerator;
@@ -20,7 +21,7 @@ public class Main {
             RestaurantConfig config = args.length == 0 ? RestaurantConfig.defaults()
                     : ConsoleConfig.read(new Scanner(System.in));
             Restaurant restaurant = createRestaurant(config);
-            System.out.printf("Ресторан открыт. Официантов %d | Поваров %d | Очередь до %d | Приём %d мс%n",
+            EventLog.log("Ресторан открыт. Официантов %d | Поваров %d | Очередь до %d | Приём %d мс",
                     config.waiterCount(), config.chefCount(), config.queueCapacity(), config.simulationDurationMs());
             restaurant.run();
             ReportPrinter.print(restaurant.getStatistics().snapshot(), restaurant.openNanos(), restaurant.elapsedNanos());

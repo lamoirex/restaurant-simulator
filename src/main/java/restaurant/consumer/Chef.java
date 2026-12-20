@@ -2,6 +2,7 @@ package restaurant.consumer;
 
 import restaurant.model.Dish;
 import restaurant.model.Order;
+import restaurant.simulation.EventLog;
 import restaurant.statistics.StatisticsRecorder;
 
 import java.util.concurrent.BlockingQueue;
@@ -39,10 +40,10 @@ public class Chef implements Runnable {
 
                 long cookingTime = 0;
 
-                System.out.printf(
-                        "Повар %d начал готовить заказ №%d%n",
-                        id, order.id()
-                );
+                // take() may return before the waiter has logged acceptance.
+                synchronized (order) {
+                    EventLog.log("Повар %d начал готовить заказ №%d", id, order.id());
+                }
 
                 for (Dish dish : order.dishes()) {
                     cookingTime += kitchen.cook(dish);
@@ -56,10 +57,7 @@ public class Chef implements Runnable {
                         cookingTime
                 );
 
-                System.out.printf(
-                        "Повар %d выполнил заказ №%d%n",
-                        id, order.id()
-                );
+                EventLog.log("Повар %d выполнил заказ №%d", id, order.id());
             }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
