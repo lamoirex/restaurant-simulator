@@ -49,7 +49,7 @@ public class Kitchen {
                     acquired(task);
                     return;
                 }
-                EventLog.log("%s | %s — ожидание", task, name);
+                EventLog.log("%s | %s - ожидание", task, name);
             }
             // Never wait for a permit while holding the equipment monitor.
             permits.acquire();
@@ -60,13 +60,13 @@ public class Kitchen {
 
         private void acquired(String task) {
             busy++;
-            EventLog.log("%s | %s — занято [%d/%d]", task, name, busy, capacity);
+            EventLog.log("%s | %s - занято [%d/%d]", task, name, busy, capacity);
         }
 
         synchronized void release(String task) {
             busy--;
             permits.release();
-            EventLog.log("%s | %s — освобождено, занято [%d/%d]", task, name, busy, capacity);
+            EventLog.log("%s | %s - освобождено, занято [%d/%d]", task, name, busy, capacity);
         }
     }
 }
