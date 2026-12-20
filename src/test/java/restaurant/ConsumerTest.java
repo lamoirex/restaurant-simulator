@@ -1,5 +1,7 @@
 package restaurant;
 
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import restaurant.config.RestaurantConfig;
 import restaurant.consumer.Chef;
 import restaurant.consumer.Kitchen;
@@ -13,16 +15,13 @@ import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 
-public class ConsumerTest {
+import static org.junit.jupiter.api.Assertions.*;
 
-    public static void main(String[] args) throws InterruptedException {
-        testOrderProcessing();
-        testSharedOven();
-        testInterruption();
+@Timeout(value = 45, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
+class ConsumerTest {
 
-        System.out.println("ConsumerTest OK");
-    }
 
     private static Kitchen createKitchen() {
         return new Kitchen(new RestaurantConfig(
@@ -31,7 +30,8 @@ public class ConsumerTest {
         ));
     }
 
-    private static void testOrderProcessing()
+    @Test
+    void testOrderProcessing()
             throws InterruptedException {
 
         BlockingQueue<Order> queue = new ArrayBlockingQueue<>(10);
@@ -55,21 +55,17 @@ public class ConsumerTest {
 
         join(chef);
 
-        check(statistics.completed.size() == 2,
-                "Two orders must be completed");
+        assertEquals(2, statistics.completed.size());
 
-        check(statistics.completed.get(1) == 1,
-                "First order must contain one dish");
+        assertEquals(1, statistics.completed.get(1));
 
-        check(statistics.completed.get(2) == 2,
-                "Second order must contain two dishes");
+        assertEquals(2, statistics.completed.get(2));
 
-        check(queue.isEmpty(), "Queue must be empty");
-
-        System.out.println("Order processing test passed");
+        assertTrue(queue.isEmpty(), "Queue must be empty");
     }
 
-    private static void testSharedOven()
+    @Test
+    void testSharedOven()
             throws InterruptedException {
 
         BlockingQueue<Order> queue = new ArrayBlockingQueue<>(10);
@@ -95,21 +91,19 @@ public class ConsumerTest {
 
         awaitState(second, Thread.State.WAITING);
 
-        check(first.getState() == Thread.State.TIMED_WAITING,
+        assertEquals(Thread.State.TIMED_WAITING, first.getState(),
                 "First chef must occupy the oven");
 
         join(first);
         join(second);
 
-        check(statistics.completed.size() == 2,
-                "Both orders must be completed");
+        assertEquals(2, statistics.completed.size());
 
-        check(queue.isEmpty(), "Queue must be empty");
-
-        System.out.println("Shared oven test passed");
+        assertTrue(queue.isEmpty(), "Queue must be empty");
     }
 
-    private static void testInterruption()
+    @Test
+    void testInterruption()
             throws InterruptedException {
 
         Kitchen kitchen = createKitchen();
@@ -130,7 +124,7 @@ public class ConsumerTest {
         first.interrupt();
         join(first);
 
-        check(interrupted.get(),
+        assertTrue(interrupted.get(),
                 "Cooking must react to interruption");
 
         Thread second = start(() -> {
@@ -144,25 +138,28 @@ public class ConsumerTest {
 
         join(second);
 
-        check(completed.get(),
+        assertTrue(completed.get(),
                 "Oven must be released after interruption");
-
-        System.out.println("Interruption test passed");
     }
 
-    private static Thread start(Runnable task) {
+    private final AtomicReference<Throwable> failure =
+            new AtomicReference<>();
+
+    private Thread start(Runnable task) {
         Thread thread = new Thread(task);
         thread.setDaemon(true);
+        thread.setUncaughtExceptionHandler((t, error) -> failure.compareAndSet(null, error));
         thread.start();
         return thread;
     }
 
-    private static void join(Thread thread)
+    private void join(Thread thread)
             throws InterruptedException {
 
         thread.join(20000);
+        if (failure.get() != null) fail(failure.get());
 
-        check(!thread.isAlive(),
+        assertFalse(thread.isAlive(),
                 "Thread must terminate");
     }
 
@@ -176,15 +173,11 @@ public class ConsumerTest {
             Thread.sleep(5);
         }
 
-        check(thread.getState() == state,
+        assertEquals(state, thread.getState(),
                 "Unexpected thread state");
     }
 
-    private static void check(boolean condition, String message) {
-        if (!condition) {
-            throw new AssertionError(message);
-        }
-    }
+
 
     private static class TestStatistics implements StatisticsRecorder {
 
@@ -203,13 +196,13 @@ public class ConsumerTest {
                 long waitingTimeNanos,
                 long cookingTimeNanos) {
 
-            check(waitingTimeNanos >= 0,
+            assertTrue(waitingTimeNanos >= 0,
                     "Invalid waiting time");
 
-            check(cookingTimeNanos > 0,
+            assertTrue(cookingTimeNanos > 0,
                     "Invalid cooking time");
 
-            check(completed.putIfAbsent(orderId, dishCount) == null,
+            assertNull(completed.putIfAbsent(orderId, dishCount),
                     "Duplicate order");
         }
     }
