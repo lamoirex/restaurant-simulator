@@ -46,7 +46,7 @@ public class Chef implements Runnable {
                 }
 
                 for (Dish dish : order.dishes()) {
-                    cookingTime += kitchen.cook(dish);
+                    cookingTime += kitchen.cook(dish, id, order.id());
                 }
 
                 statistics.recordCompletedOrder(
