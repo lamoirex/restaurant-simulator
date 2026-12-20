@@ -1,44 +1,66 @@
 package restaurant;
 
+import java.util.ArrayList;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import restaurant.statistics.Statistics;
 
-public class StatisticsTest {
-    public static void main(String[] args) throws InterruptedException {
-        var stats = new Statistics(2);
-        if (stats.snapshot().averageWaitNanos() != 0) throw new AssertionError();
+import static org.junit.jupiter.api.Assertions.*;
+
+class StatisticsTest {
+    private final Statistics stats = new Statistics(2);
+
+    @Test
+    void matchesOrderIdsEvenWhenCompletionArrivesFirst() {
+        assertEquals(0, stats.snapshot().averageWaitNanos());
         stats.recordCompletedOrder(1, 1, 2, 10, 50);
         stats.recordAcceptedOrder(2);
-        if (stats.snapshot().allCompleted()) throw new AssertionError("Mismatched IDs");
+        assertFalse(stats.snapshot().allCompleted());
         stats.recordAcceptedOrder(1);
         stats.recordCompletedOrder(1, 2, 1, 20, 25);
-        var s = stats.snapshot();
-        if (!s.allCompleted() || s.dishes() != 3 || s.averageWaitNanos() != 15
-                || s.maxWaitNanos() != 20 || s.chefs().get(2).orders() != 0
-                || s.chefs().get(1).utilizationPercent(100) != 75) {
-            throw new AssertionError(s);
-        }
-        try {
-            stats.recordCompletedOrder(1, 2, 1, 0, 0);
-            throw new AssertionError("Duplicate completion accepted");
-        } catch (IllegalArgumentException expected) {
-            // The totals must stay unchanged.
-        }
-        Thread[] threads = new Thread[8];
-        for (int i = 0; i < threads.length; i++) {
-            int offset = 3 + i * 1000;
-            threads[i] = new Thread(() -> {
-                for (int id = offset; id < offset + 1000; id++) {
-                    stats.recordAcceptedOrder(id);
-                    stats.recordCompletedOrder(2, id, 1, 1, 1);
-                }
-            });
-            threads[i].start();
-        }
-        for (Thread thread : threads) thread.join();
         var result = stats.snapshot();
-        if (!result.allCompleted() || result.completed() != 8002 || result.dishes() != 8003) {
-            throw new AssertionError(result);
+        assertTrue(result.allCompleted());
+        assertEquals(3, result.dishes());
+        assertEquals(15, result.averageWaitNanos());
+        assertEquals(20, result.maxWaitNanos());
+        assertEquals(0, result.chefs().get(2).orders());
+        assertEquals(75, result.chefs().get(1).utilizationPercent(100));
+    }
+
+    @Test
+    void rejectsDuplicatesWithoutChangingTotals() {
+        stats.recordAcceptedOrder(1);
+        stats.recordCompletedOrder(1, 1, 2, 10, 50);
+        var before = stats.snapshot();
+        assertThrows(IllegalArgumentException.class, () -> stats.recordAcceptedOrder(1));
+        assertThrows(IllegalArgumentException.class, () -> stats.recordCompletedOrder(1, 1, 1, 0, 0));
+        assertEquals(before, stats.snapshot());
+    }
+
+    @Test
+    @Timeout(10)
+    void countsConcurrentOrders() throws Exception {
+        var pool = Executors.newFixedThreadPool(8);
+        var tasks = new ArrayList<Future<?>>();
+        try {
+            for (int i = 0; i < 8; i++) {
+                int offset = 1 + i * 1000;
+                tasks.add(pool.submit(() -> {
+                    for (int id = offset; id < offset + 1000; id++) {
+                        stats.recordAcceptedOrder(id);
+                        stats.recordCompletedOrder(2, id, 1, 1, 1);
+                    }
+                }));
+            }
+            for (var task : tasks) task.get();
+        } finally {
+            pool.shutdownNow();
         }
-        System.out.println("StatisticsTest OK");
+        var result = stats.snapshot();
+        assertTrue(result.allCompleted());
+        assertEquals(8000, result.completed());
+        assertEquals(8000, result.dishes());
     }
 }
