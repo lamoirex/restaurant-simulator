@@ -112,7 +112,7 @@ class ConsumerTest {
 
         Thread first = start(() -> {
             try {
-                kitchen.cook(Dish.PIZZA);
+                kitchen.cook(Dish.PIZZA, 1, 1);
             } catch (InterruptedException e) {
                 interrupted.set(true);
                 Thread.currentThread().interrupt();
@@ -129,7 +129,7 @@ class ConsumerTest {
 
         Thread second = start(() -> {
             try {
-                kitchen.cook(Dish.PIZZA);
+                kitchen.cook(Dish.PIZZA, 2, 2);
                 completed.set(true);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
